@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import os
 import re
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 
 import streamlit as st
 
@@ -15,6 +15,8 @@ from core import (
     FOLLOWUP_PROMPT, OBJECT_TYPES, SYSTEM_PROMPT, Retriever, build_followup, build_prompt, load_kb,
 )
 from llm import LLMError, generate
+
+KZ_TZ = timezone(timedelta(hours=5))  # время Казахстана (UTC+5); сервер Streamlit работает по UTC
 
 st.set_page_config(page_title="NormaCheck — проверка по нормам РК", page_icon="📐", layout="wide")
 
@@ -183,7 +185,7 @@ st.markdown(
 <div class="nc-eyebrow">📐 NormaCheck · команда Algoritmica</div>
 <h1>Проверка проектного решения по строительным нормам РК</h1>
 <p>Опишите проектное решение с размерами — ассистент найдёт подходящие пункты СП РК и СН РК, сравнит с ними проект и покажет нарушения со ссылками на пункты и советами, как исправить.</p>
-<div class="nc-chips"><span class="nc-chip">📚 {len(all_clauses)} пункта норм</span><span class="nc-chip">🏛 {len(docs)} документа РК</span><span class="nc-chip">🤖 ИИ: Google Gemini</span></div>
+<div class="nc-chips"><span class="nc-chip">{len(all_clauses)} пункта норм</span><span class="nc-chip">{len(docs)} документа РК</span><span class="nc-chip">ИИ: Google Gemini</span></div>
 </div>""",
     unsafe_allow_html=True,
 )
@@ -229,7 +231,7 @@ if check:
         violations = sum(1 for line in report.splitlines() if line.lstrip().startswith("|") and "❌" in line)
         ss.result = dict(desc=ss.desc, otype=ss.otype, params=params, clauses=clauses,
                          prompt=prompt, report=report, model=model_used,
-                         time=datetime.now().strftime("%d.%m.%Y %H:%M"))
+                         time=datetime.now(KZ_TZ).strftime("%d.%m.%Y %H:%M"))
         ss.history.append({"time": ss.result["time"], "otype": ss.otype, "violations": violations})
 
 res = ss.result
