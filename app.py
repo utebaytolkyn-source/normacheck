@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import os
+import re
 from datetime import datetime
 
 import streamlit as st
@@ -41,6 +42,11 @@ EXAMPLES = {
 }
 
 
+def clean(text: str) -> str:
+    """Убирает HTML-переносы <br>, которые ИИ иногда ставит в таблицу: Streamlit показывает их как текст."""
+    return re.sub(r"\s*[;,]?\s*<br\s*/?>\s*", "; ", text, flags=re.IGNORECASE)
+
+
 def secret(name: str, default: str = "") -> str:
     try:
         return st.secrets.get(name, os.getenv(name, default))
@@ -55,6 +61,92 @@ def get_kb():
 
 
 retriever, all_clauses, docs = get_kb()
+
+# ---------- Оформление (только внешний вид, функции не меняются) ----------
+CSS = """
+<style>
+:root { --nc-navy:#14213D; --nc-navy2:#1E3A6E; --nc-orange:#D9662B; --nc-orange2:#E8894F;
+        --nc-paper:#F6F5F0; --nc-line:#E3DFD3; --nc-soft:#4A5568; }
+[data-testid="stAppViewContainer"] { background: var(--nc-paper); }
+[data-testid="stHeader"] { background: transparent; }
+.block-container { padding-top: 2.2rem; max-width: 1200px; }
+
+/* Шапка */
+.nc-hero { background: linear-gradient(120deg, var(--nc-navy) 0%, var(--nc-navy2) 70%, #2B4C8C 100%);
+  border-radius: 20px; padding: 34px 38px 30px; margin-bottom: 26px; position: relative; overflow: hidden;
+  box-shadow: 0 10px 30px rgba(20,33,61,.18); }
+.nc-hero:after { content:""; position:absolute; right:-60px; top:-60px; width:260px; height:260px;
+  border-radius:50%; background: radial-gradient(circle, rgba(217,102,43,.45), rgba(217,102,43,0) 70%); z-index: 0; }
+.nc-hero > * { position: relative; z-index: 1; }
+.nc-eyebrow { color: var(--nc-orange2); font-weight: 700; letter-spacing: 2px; font-size: 13px;
+  text-transform: uppercase; margin-bottom: 8px; }
+.nc-hero h1 { color: #FFFFFF !important; font-size: 38px !important; line-height: 1.15 !important;
+  margin: 0 0 12px 0 !important; padding: 0 !important; font-weight: 800 !important; }
+.nc-hero p { color: #D5DEEE !important; font-size: 17px; margin: 0 0 18px 0; max-width: 820px; }
+.nc-chips { display: flex; flex-wrap: wrap; gap: 10px; position: relative; z-index: 1; }
+.nc-chip { background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.25); color: #FFFFFF;
+  padding: 6px 14px; border-radius: 999px; font-size: 14px; font-weight: 600; }
+
+/* Заголовки шагов */
+.nc-step { display: flex; align-items: center; gap: 12px; font-size: 20px; font-weight: 800;
+  color: var(--nc-navy); margin: 18px 0 10px; }
+.nc-step span { background: linear-gradient(135deg, var(--nc-orange), var(--nc-orange2)); color: #fff;
+  width: 32px; height: 32px; border-radius: 50%; display: inline-flex; align-items: center;
+  justify-content: center; font-size: 16px; box-shadow: 0 4px 10px rgba(217,102,43,.35); }
+h3 { color: var(--nc-navy) !important; }
+
+/* Кнопки примеров и скачивания */
+.stButton > button, [data-testid="stDownloadButton"] > button {
+  border-radius: 999px; border: 1.5px solid var(--nc-orange); color: var(--nc-orange);
+  background: #FFFFFF; font-weight: 600; transition: all .15s ease; }
+.stButton > button:hover, [data-testid="stDownloadButton"] > button:hover {
+  background: var(--nc-orange); color: #FFFFFF; border-color: var(--nc-orange); }
+/* Главная кнопка «Проверить» */
+.stButton > button[kind="primary"], button[data-testid="stBaseButton-primary"] {
+  background: linear-gradient(90deg, var(--nc-orange), var(--nc-orange2)); color: #FFFFFF; border: none;
+  padding: 0.6rem 2.2rem; font-size: 17px; font-weight: 700; box-shadow: 0 6px 16px rgba(217,102,43,.35); }
+.stButton > button[kind="primary"]:hover, button[data-testid="stBaseButton-primary"]:hover {
+  filter: brightness(1.05); color: #FFFFFF; }
+
+/* Поле описания и выбор типа */
+.stTextArea textarea { background: #FFFFFF; border-radius: 12px; }
+[data-baseweb="select"] > div { background: #FFFFFF; border-radius: 12px; }
+
+/* Таблицы отчёта и параметров */
+[data-testid="stMarkdownContainer"] table, [data-testid="stTable"] table {
+  border-collapse: collapse; width: 100%; background: #FFFFFF; border-radius: 12px; overflow: hidden;
+  box-shadow: 0 2px 10px rgba(20,33,61,.07); }
+[data-testid="stMarkdownContainer"] th, [data-testid="stTable"] th {
+  background: var(--nc-navy) !important; color: #FFFFFF !important; font-weight: 700; }
+[data-testid="stMarkdownContainer"] th, [data-testid="stMarkdownContainer"] td,
+[data-testid="stTable"] th, [data-testid="stTable"] td { padding: 8px 12px; text-align: left; }
+[data-testid="stMarkdownContainer"] td, [data-testid="stTable"] td { border-bottom: 1px solid var(--nc-line); }
+[data-testid="stMarkdownContainer"] tr:nth-child(even) td { background: #FAF9F5; }
+
+/* Найденные пункты норм */
+[data-testid="stExpander"] { background: #FFFFFF; border-radius: 12px; border-left: 4px solid var(--nc-orange); }
+
+/* Боковая панель */
+[data-testid="stSidebar"] { background: linear-gradient(180deg, var(--nc-navy) 0%, var(--nc-navy2) 100%); }
+[data-testid="stSidebar"] * { color: #E3E9F5 !important; }
+[data-testid="stSidebar"] a { color: #F4A97C !important; }
+[data-testid="stSidebar"] hr { border-color: rgba(255,255,255,.2); }
+
+/* Телефон */
+@media (max-width: 640px) {
+  .nc-hero { padding: 24px 20px; border-radius: 16px; }
+  .nc-hero h1 { font-size: 26px !important; }
+  .nc-hero p { font-size: 15px; }
+  .block-container { padding-top: 1rem; }
+}
+</style>
+"""
+st.markdown(CSS, unsafe_allow_html=True)
+
+
+def step(num: str, text: str):
+    st.markdown(f'<div class="nc-step"><span>{num}</span>{text}</div>', unsafe_allow_html=True)
+
 
 ss = st.session_state
 ss.setdefault("desc", "")
@@ -86,11 +178,17 @@ with st.sidebar:
     st.caption("Ассистент не заменяет экспертизу. Итоговое решение принимает специалист.")
 
 # ---------- Шаг 1–2: ввод ----------
-st.title("Проверка проектного решения по строительным нормам РК")
-st.write("Опишите проектное решение с размерами — ассистент найдёт подходящие пункты СП РК и СН РК, "
-         "сравнит с ними проект и покажет нарушения со ссылками на пункты и советами, как исправить.")
+st.markdown(
+    f"""<div class="nc-hero">
+<div class="nc-eyebrow">📐 NormaCheck · команда Algoritmica</div>
+<h1>Проверка проектного решения по строительным нормам РК</h1>
+<p>Опишите проектное решение с размерами — ассистент найдёт подходящие пункты СП РК и СН РК, сравнит с ними проект и покажет нарушения со ссылками на пункты и советами, как исправить.</p>
+<div class="nc-chips"><span class="nc-chip">📚 {len(all_clauses)} пункта норм</span><span class="nc-chip">🏛 {len(docs)} документа РК</span><span class="nc-chip">🤖 ИИ: Google Gemini</span></div>
+</div>""",
+    unsafe_allow_html=True,
+)
 
-st.markdown("**1. Что проверяем**")
+step("1", "Что проверяем")
 st.selectbox("Тип проверки", list(OBJECT_TYPES), key="otype", label_visibility="collapsed")
 
 st.markdown("**Примеры** (нажмите, чтобы подставить):")
@@ -98,7 +196,7 @@ cols = st.columns(len(EXAMPLES))
 for col, key in zip(cols, EXAMPLES):
     col.button(key, on_click=use_example, args=(key,))
 
-st.markdown("**2. Описание проекта**")
+step("2", "Описание проекта")
 st.text_area(
     "Описание", key="desc", height=140, label_visibility="collapsed",
     placeholder="Например: 5-этажный жилой дом, ширина лестничного марша 0,9 м, высота этажа 3 м",
@@ -127,6 +225,7 @@ if check:
             st.error(str(e))
             report, model_used = None, None
     if report:
+        report = clean(report)
         violations = sum(1 for line in report.splitlines() if line.lstrip().startswith("|") and "❌" in line)
         ss.result = dict(desc=ss.desc, otype=ss.otype, params=params, clauses=clauses,
                          prompt=prompt, report=report, model=model_used,
@@ -137,9 +236,10 @@ res = ss.result
 if res:
     left, right = st.columns([3, 2])
     with left:
-        st.markdown("### 3. Отчёт ИИ")
-        st.markdown(res["report"])
-        st.caption(f"Модель: {res['model']} · {res['time']}")
+        step("3", "Отчёт ИИ")
+        with st.container(border=True):
+            st.markdown(res["report"])
+            st.caption(f"Модель: {res['model']} · {res['time']}")
     with right:
         st.markdown("### Распознанные параметры")
         if res["params"]:
@@ -161,7 +261,7 @@ if res:
     )
     st.download_button("💾 Скачать отчёт (.md)", md, file_name="normacheck_report.md", mime="text/markdown")
 
-    st.markdown("### 4. Уточняющие вопросы")
+    step("4", "Уточняющие вопросы")
     for m in ss.chat:
         with st.chat_message(m["role"]):
             st.markdown(m["content"])
@@ -176,5 +276,6 @@ if res:
                                   FOLLOWUP_PROMPT, secret("GEMINI_API_KEY"), secret("GEMINI_MODEL") or None)
             except LLMError as e:
                 ans = f"Ошибка ИИ: {e}"
+            ans = clean(ans)
             st.markdown(ans)
         ss.chat.append({"role": "assistant", "content": ans})
